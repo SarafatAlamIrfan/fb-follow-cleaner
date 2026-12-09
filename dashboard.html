@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Follow Cleaner</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="36" height="36">
+      <div>
+        <h1>Follow Cleaner</h1>
+        <p>Find who you haven't interacted with, then unfollow in bulk.</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="exportBtn">Export CSV</button>
+      <button class="btn ghost" id="settingsBtn">Settings</button>
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <section class="steps">
+    <article class="step" id="step1">
+      <div class="step-head"><span class="num">1</span><h2>Import your Facebook data</h2><span class="badge" id="b1"></span></div>
+      <p class="muted">Gives the extension years of your reactions, comments, shares, tags and messages.</p>
+      <details>
+        <summary>How to get your data download</summary>
+        <ol>
+          <li>On Facebook open <b>Settings &amp; privacy → Settings → Accounts Center → Your information and permissions → Download your information</b>.</li>
+          <li>Choose <b>Download or transfer information</b> → your Facebook profile → <b>Specific types of information</b>.</li>
+          <li>Tick: <b>Comments and reactions</b>, <b>Posts</b>, <b>Messages</b>, <b>Connections</b> (followers &amp; following, friends), <b>Pages</b>, <b>Personal information</b>.</li>
+          <li>Choose <b>Download to device</b>, date range <b>All time</b>, format <b>JSON</b>, media quality <b>Low</b>. Then create the files.</li>
+          <li>When Facebook notifies you, download the zip file(s) and drop them here. No need to unzip.</li>
+        </ol>
+      </details>
+      <div class="drop" id="drop">
+        <p>Drop the zip file(s) here, or</p>
+        <div class="row">
+          <label class="btn primary">Choose zip / JSON files<input type="file" id="dyiFiles" multiple accept=".zip,.json" hidden></label>
+          <label class="btn">Choose unzipped folder<input type="file" id="dyiFolder" webkitdirectory hidden></label>
+        </div>
+      </div>
+      <div class="status" id="s1"></div>
+    </article>
+
+    <article class="step" id="step2">
+      <div class="step-head"><span class="num">2</span><h2>Scan who you follow</h2><span class="badge" id="b2"></span></div>
+      <p class="muted">Opens your Following list in a new tab and scrolls to the end to collect profile links. Needed to unfollow. Keep that tab open until it finishes.</p>
+      <div class="row">
+        <button class="btn primary" id="scanFollowingBtn">Scan my Following list</button>
+        <button class="btn" id="scanTabBtn" title="Open any Facebook list of people or pages (e.g. your Likes tab), then click this">Scan the current Facebook tab</button>
+      </div>
+      <div class="status" id="s2"></div>
+    </article>
+
+    <article class="step" id="step3">
+      <div class="step-head"><span class="num">3</span><h2>Scan Activity Log <span class="opt">optional</span></h2><span class="badge" id="b3"></span></div>
+      <p class="muted">Fully automatic, no download needed. Good for recent months; slow for years.</p>
+      <div class="row">
+        <select id="activityRange">
+          <option value="90">Last 3 months</option>
+          <option value="180" selected>Last 6 months</option>
+          <option value="365">Last 1 year</option>
+          <option value="730">Last 2 years</option>
+          <option value="1095">Last 3 years</option>
+        </select>
+        <button class="btn primary" id="scanActivityBtn">Scan Activity Log</button>
+      </div>
+      <div class="status" id="s3"></div>
+    </article>
+  </section>
+
+  <section class="results">
+    <div class="toolbar">
+      <div class="chips" id="chips"></div>
+      <div class="filters">
+        <input type="search" id="search" placeholder="Search names…">
+        <select id="statusFilter">
+          <option value="following">Still following</option>
+          <option value="unfollowed">Unfollowed</option>
+          <option value="failed">Failed</option>
+          <option value="all">All statuses</option>
+        </select>
+        <label class="check"><input type="checkbox" id="hideFriends"> Hide friends</label>
+        <label class="check"><input type="checkbox" id="hideKept" checked> Hide kept</label>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th class="c-check"><input type="checkbox" id="selectAll" title="Select all shown"></th>
+            <th data-sort="name">Name</th>
+            <th data-sort="last">Last interaction</th>
+            <th data-sort="count" class="num-col">Interactions</th>
+            <th data-sort="followed">Following since</th>
+            <th data-sort="status">Status</th>
+            <th class="c-keep" title="Kept accounts are never selected by Select all">Keep</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="empty"></div>
+    </div>
+  </section>
+
+  <div class="actionbar" id="actionbar" hidden>
+    <span id="selCount"></span>
+    <button class="btn ghost" id="clearSel">Clear</button>
+    <button class="btn danger" id="unfollowBtn">Unfollow selected</button>
+  </div>
+
+  <aside class="queue" id="queue" hidden>
+    <div class="q-head">
+      <b id="qTitle">Unfollowing</b>
+      <div class="row">
+        <button class="btn small" id="qPause">Pause</button>
+        <button class="btn small" id="qResume" hidden>Resume</button>
+        <button class="btn small ghost" id="qStop">Stop</button>
+      </div>
+    </div>
+    <div class="bar"><div id="qBar"></div></div>
+    <div class="q-text" id="qText"></div>
+    <ol class="q-log" id="qLog"></ol>
+  </aside>
+
+  <dialog id="settingsDlg">
+    <form method="dialog" id="settingsForm">
+      <h2>Settings</h2>
+      <fieldset>
+        <legend>Unfollow speed (slower is safer)</legend>
+        <label>Wait between unfollows <span><input type="number" name="delayMin" min="3" max="120"> – <input type="number" name="delayMax" min="3" max="300"> seconds</span></label>
+        <label>Batch size <span><input type="number" name="batchSize" min="1" max="200"> unfollows</span></label>
+        <label>Pause after each batch <span><input type="number" name="batchPauseMin" min="0" max="120"> minutes</span></label>
+        <label>Daily limit <span><input type="number" name="dailyCap" min="1" max="1000"> unfollows</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Matching</legend>
+        <label class="check"><input type="checkbox" name="countFollowDate"> Treat the date I followed someone as activity (so new follows aren't flagged)</label>
+        <label class="check"><input type="checkbox" name="includeGroupChats"> Count group chat messages as interaction</label>
+        <label class="check"><input type="checkbox" name="showWorkerTab"> Show the tab while unfollowing</label>
+      </fieldset>
+      <fieldset>
+        <legend>Button labels (only change if Facebook isn't in English)</legend>
+        <textarea name="labels" rows="7" spellcheck="false"></textarea>
+      </fieldset>
+      <div class="row end">
+        <button class="btn ghost danger-text" value="reset" id="resetBtn" type="button">Delete all data</button>
+        <span class="grow"></span>
+        <button class="btn" value="cancel">Cancel</button>
+        <button class="btn primary" value="save" id="saveSettings">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>
